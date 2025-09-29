@@ -1,0 +1,192 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Student {
+  id       Int    @id @default(autoincrement())
+  pin      String
+  phone    String?
+  group    String?
+  
+  // Relations
+  grades      StudentGrade[]
+  contracts   Contract[]
+  jobOffers   StudentJobOffer[]
+  
+  @@map("students")
+}
+
+model StudentGrade {
+  id        Int    @id @default(autoincrement())
+  studentId Int
+  subject   String
+  grade     String
+  
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  
+  @@map("student_grades")
+}
+
+model Company {
+  id                 Int    @id @default(autoincrement())
+  name              String
+  regnr             String?
+  contactFirstName  String?
+  contactLastName   String?
+  contactPhone      String?
+  contactEmail      String?
+  logo              String?
+  
+  contracts         Contract[]
+  jobOffers         JobOffer[]
+  users            CompanyUser[]
+  
+  @@map("companies")
+}
+
+model Contract {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  companyId Int
+  fileExt   String?
+  startDate DateTime?
+  endDate   DateTime?
+  createdAt DateTime @default(now())
+  
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  
+  @@map("contracts")
+}
+
+enum Speciality {
+  IT
+  ENGINEERING
+  BUSINESS
+  DESIGN
+  MARKETING
+  OTHER
+}
+
+model JobOffer {
+  id          Int         @id @default(autoincrement())
+  companyId   Int
+  createdAt   DateTime    @default(now())
+  title       String
+  desc        String?
+  deadline    DateTime?
+  poster      String?
+  tags        String?    
+  speciality  Speciality?
+  
+  company     Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  students    StudentJobOffer[]
+  
+  @@map("job_offers")
+}
+
+model StudentJobOffer {
+  studentId        Int
+  jobOfferId       Int
+  acceptedAt       DateTime?
+  acceptedBy       Int?
+  rejectedAt       DateTime?
+  rejectedBy       Int?
+  rejectedComment  String?
+  createdAt        DateTime @default(now())
+  
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  jobOffer    JobOffer @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+  acceptedByUser User? @relation("AcceptedApplications", fields: [acceptedBy], references: [id])
+  rejectedByUser User? @relation("RejectedApplications", fields: [rejectedBy], references: [id])
+  
+  @@id([studentId, jobOfferId])
+  @@map("student_job_offers")
+}
+
+model User {
+  id        Int    @id @default(autoincrement())
+  email     String @unique
+  password  String
+  firstName String?
+  lastName  String?
+  createdAt DateTime @default(now())
+  
+  roles                UserRole[]
+  permissions          UserPermission[]
+  companies           CompanyUser[]
+  acceptedApplications StudentJobOffer[] @relation("AcceptedApplications")
+  rejectedApplications StudentJobOffer[] @relation("RejectedApplications")
+  
+  @@map("users")
+}
+
+model Role {
+  id          Int    @id @default(autoincrement())
+  name        String @unique
+  
+  users       UserRole[]
+  permissions RolePermission[]
+  
+  @@map("roles")
+}
+
+model UserRole {
+  userId Int
+  roleId Int
+  
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model Permission {
+  id   String @id // Using string for permission names like "read:companies"
+  name String
+  
+  roles RolePermission[]
+  users UserPermission[]
+  
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       Int
+  permissionId String
+  
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserPermission {
+  userId       Int
+  permissionId String
+  
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  
+  @@id([userId, permissionId])
+  @@map("user_permissions")
+}
+
+model CompanyUser {
+  userId    Int
+  companyId Int
+  
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  
+  @@id([userId, companyId])
+  @@map("company_users")
+}

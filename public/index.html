@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Praktikaportaal Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1, h2 {
+            color: #333;
+        }
+        .endpoint {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background: #f9f9f9;
+        }
+        .company {
+            margin: 10px 0;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background: white;
+        }
+        .job-offer {
+            margin: 10px 0;
+            padding: 10px;
+            border-left: 3px solid #007bff;
+            background: #f8f9fa;
+        }
+        .student {
+            margin: 5px 0;
+            padding: 5px 10px;
+            background: #e9ecef;
+            border-radius: 3px;
+            font-size: 0.9em;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .output {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 10px 0;
+            white-space: pre-wrap;
+            font-family: monospace;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Praktikaportaal API Tester</h1>
+        <p>api testing dashboard</p>
+
+        <div class="endpoint">
+            <h2>1. GET /api/companies</h2>
+            <p>Tagastab kõikide firmade nimekirja</p>
+            <button onclick="fetchCompanies()">naita firmasi</button>
+            <div id="companies-output" class="output" style="display: none;"></div>
+        </div>
+
+        <div class="endpoint">
+            <h2>2. GET /api/companies/:id</h2>
+            <p>Tagastab firma detailid koos tööpakkumiste ja kandideerinud õpilastega</p>
+            <button onclick="fetchCompanyDetails(1)">TechCorp AS (ID: 1)</button>
+            <button onclick="fetchCompanyDetails(2)">InnoSoft OÜ (ID: 2)</button>
+            <button onclick="fetchCompanyDetails(3)">DigitalHub AS (ID: 3)</button>
+            <button onclick="fetchCompanyDetails(4)">CodeFactory OÜ (ID: 4)</button>
+            <div id="company-details-output" class="output" style="display: none;"></div>
+        </div>
+
+        <div class="endpoint">
+            <h2>3. POST /api/job-offers/:id/apply</h2>
+            <p>Õpilane kandideerib tööpakkumisele</p>
+            <button onclick="applyToJob(1, 1)">Õpilane 1 → Tööpakkumine 1</button>
+            <button onclick="applyToJob(2, 3)">Õpilane 2 → Tööpakkumine 3</button>
+            <button onclick="applyToJob(3, 5)">Õpilane 3 → Tööpakkumine 5</button>
+            <div id="apply-output" class="output" style="display: none;"></div>
+        </div>
+
+        <div class="endpoint">
+            <h2>Statistika</h2>
+            <button onclick="showStats()">Näita statistikat</button>
+            <div id="stats-output" class="output" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3000/api';
+
+        async function fetchCompanies() {
+            try {
+                const response = await fetch(`${API_BASE}/companies`);
+                const data = await response.json();
+                document.getElementById('companies-output').style.display = 'block';
+                document.getElementById('companies-output').textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                document.getElementById('companies-output').style.display = 'block';
+                document.getElementById('companies-output').textContent = 'Viga: ' + error.message;
+            }
+        }
+
+        async function fetchCompanyDetails(id) {
+            try {
+                const response = await fetch(`${API_BASE}/companies/${id}`);
+                const data = await response.json();
+                document.getElementById('company-details-output').style.display = 'block';
+                document.getElementById('company-details-output').textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                document.getElementById('company-details-output').style.display = 'block';
+                document.getElementById('company-details-output').textContent = 'Viga: ' + error.message;
+            }
+        }
+
+        async function applyToJob(studentId, jobOfferId) {
+            try {
+                const response = await fetch(`${API_BASE}/job-offers/${jobOfferId}/apply`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ studentId: studentId })
+                });
+                const data = await response.json();
+                document.getElementById('apply-output').style.display = 'block';
+                document.getElementById('apply-output').textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                document.getElementById('apply-output').style.display = 'block';
+                document.getElementById('apply-output').textContent = 'Viga: ' + error.message;
+            }
+        }
+
+        async function showStats() {
+            try {
+                const companiesResponse = await fetch(`${API_BASE}/companies`);
+                const companies = await companiesResponse.json();
+                
+                let stats = `Stats\n\n`;
+                stats += `Firmade arv: ${companies.length}\n`;
+                
+                for (const company of companies) {
+                    const detailsResponse = await fetch(`${API_BASE}/companies/${company.id}`);
+                    const details = await detailsResponse.json();
+                    
+                    stats += `\n${details.name}:\n`;
+                    stats += `  Tööpakkumisi: ${details.jobOffers.length}\n`;
+                    
+                    let totalApplications = 0;
+                    details.jobOffers.forEach(offer => {
+                        totalApplications += offer.appliedStudents.length;
+                        stats += `${offer.title}: ${offer.appliedStudents.length} kandidaati\n`;
+                    });
+                    
+                    stats += `  Kokku kandidaate: ${totalApplications}\n`;
+                }
+                
+                document.getElementById('stats-output').style.display = 'block';
+                document.getElementById('stats-output').textContent = stats;
+            } catch (error) {
+                document.getElementById('stats-output').style.display = 'block';
+                document.getElementById('stats-output').textContent = 'Viga: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>
